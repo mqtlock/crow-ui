@@ -1,0 +1,326 @@
+/* CrowControl — Christmas overlay: pixel snow, warm hanging lights, on-brand player */
+#ccx-snow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9990;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+#ccx-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 58px;
+  pointer-events: none;
+  z-index: 9992;
+  overflow: hidden;
+}
+#ccx-lights svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+  overflow: visible;
+}
+.ccx-bulb {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  margin-left: -4px;
+  margin-top: -1px;
+  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 34%, transparent 52%),
+    var(--ccx-c, #f2dfba);
+  box-shadow:
+    0 0 5px 0 var(--ccx-c, #f2dfba),
+    0 0 12px -1px var(--ccx-c, #f2dfba);
+  transform-origin: 50% -3px;
+  animation: ccx-sway 5.2s ease-in-out infinite alternate, ccx-twinkle 3.4s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.ccx-bulb::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 5px;
+  height: 4px;
+  margin-left: -2.5px;
+  border-radius: 1px;
+  background: #232730;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset;
+}
+.ccx-bulb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+}
+@keyframes ccx-sway {
+  from { transform: rotate(-2.5deg); }
+  to   { transform: rotate(2.5deg); }
+}
+@keyframes ccx-twinkle {
+  0%   { opacity: 0.72; filter: brightness(0.9); }
+  100% { opacity: 1;    filter: brightness(1.12); }
+}
+body.ccx-theme-off #ccx-snow,
+body.ccx-theme-off #ccx-lights {
+  display: none;
+}
+
+/* ── Player: monospace control strip that matches the CrowControl UI ─────── */
+#ccx-player {
+  position: fixed;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 8px 0 0;
+  max-width: calc(100vw - 16px);
+  border-radius: 4px;
+  background: rgba(9, 10, 13, 0.94);
+  border: 1px solid rgba(241, 238, 231, 0.14);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  color: #f1eee7;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1;
+  user-select: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+#ccx-player .ccx-stripe {
+  width: 3px;
+  height: 100%;
+  background: #cf4a3e;
+  border-radius: 4px 0 0 4px;
+  flex: 0 0 3px;
+}
+#ccx-player .ccx-ico {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #a8a297;
+  flex: 0 0 24px;
+}
+#ccx-player .ccx-ico svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+#ccx-player .ccx-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+#ccx-player .ccx-kicker {
+  font-size: 7.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8c877d;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#ccx-player .ccx-track {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #f1eee7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+  letter-spacing: 0.01em;
+}
+#ccx-player .ccx-track .ccx-artist {
+  color: #8c877d;
+  font-weight: 400;
+}
+#ccx-player .ccx-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+  margin-left: 2px;
+  flex: 0 0 auto;
+}
+#ccx-player .ccx-eq i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: #cf4a3e;
+  opacity: 0.45;
+  transform-origin: bottom;
+}
+#ccx-player.ccx-playing .ccx-eq i {
+  opacity: 1;
+  animation: ccx-eq 0.9s ease-in-out infinite alternate;
+}
+#ccx-player.ccx-playing .ccx-eq i:nth-child(1) { animation-delay: -0.2s; }
+#ccx-player.ccx-playing .ccx-eq i:nth-child(2) { animation-delay: -0.55s; }
+#ccx-player.ccx-playing .ccx-eq i:nth-child(3) { animation-delay: -0.1s; }
+#ccx-player.ccx-playing .ccx-eq i:nth-child(4) { animation-delay: -0.4s; }
+@keyframes ccx-eq {
+  0%   { height: 3px; }
+  50%  { height: 8px; }
+  100% { height: 13px; }
+}
+#ccx-player .ccx-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 9px;
+  border-left: 1px solid rgba(241, 238, 231, 0.1);
+  flex: 0 0 auto;
+}
+#ccx-player button {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(241, 238, 231, 0.16);
+  border-radius: 3px;
+  color: #d8d4cb;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+}
+#ccx-player button svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+#ccx-player button:hover {
+  background: rgba(241, 238, 231, 0.08);
+  border-color: rgba(241, 238, 231, 0.34);
+  color: #ffffff;
+}
+#ccx-player button:active {
+  transform: scale(0.93);
+}
+#ccx-player #ccx-play {
+  border-color: rgba(207, 74, 62, 0.55);
+  color: #f1eee7;
+}
+#ccx-player #ccx-play:hover {
+  background: rgba(207, 74, 62, 0.2);
+  border-color: #cf4a3e;
+}
+#ccx-player #ccx-stop {
+  color: #a8a297;
+}
+#ccx-player #ccx-stop:hover {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+#ccx-player #ccx-theme {
+  color: #a8a297;
+}
+#ccx-player #ccx-theme:hover {
+  color: #f2dfba;
+  border-color: rgba(242, 223, 186, 0.5);
+}
+#ccx-player #ccx-theme svg {
+  width: 13px;
+  height: 13px;
+}
+#ccx-player .ccx-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  color: #8c877d;
+}
+#ccx-player.ccx-muted .ccx-vol-wrap { opacity: 0.4; }
+#ccx-player .ccx-vol-wrap svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  flex: 0 0 12px;
+}
+#ccx-player input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 58px;
+  height: 14px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#ccx-player input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #cf4a3e 0%, #cf4a3e var(--p, 45%), rgba(241, 238, 231, 0.18) var(--p, 45%), rgba(241, 238, 231, 0.18) 100%);
+}
+#ccx-player input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #f1eee7;
+  border: 0;
+}
+#ccx-player input[type="range"]::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(241, 238, 231, 0.18);
+}
+#ccx-player input[type="range"]::-moz-range-progress {
+  height: 2px;
+  border-radius: 2px;
+  background: #cf4a3e;
+}
+#ccx-player input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1eee7;
+}
+
+/* Push page headers below the lights + player so nothing overlaps */
+body.ccx-on .site-header {
+  padding-top: 44px !important;
+  height: calc(var(--header-h, 72px) + 44px) !important;
+}
+body.ccx-on .stage {
+  top: calc(var(--header-h, 72px) + 44px) !important;
+}
+body.ccx-on .topbar {
+  padding-top: 50px !important;
+  height: auto !important;
+  min-height: calc(var(--topbar-h, 64px) + 50px) !important;
+}
+
+@media (max-width: 760px) {
+  #ccx-player { gap: 7px; }
+  #ccx-player .ccx-track { max-width: 108px; font-size: 10.5px; }
+  #ccx-player .ccx-eq { display: none; }
+  #ccx-player .ccx-vol-wrap input[type="range"] { width: 44px; }
+}
+@media (max-width: 520px) {
+  #ccx-player { gap: 5px; padding-right: 5px; }
+  #ccx-player .ccx-ico { display: none; }
+  #ccx-player .ccx-track { max-width: 82px; }
+  #ccx-player .ccx-controls { gap: 3px; padding-left: 5px; }
+  #ccx-player .ccx-vol-wrap svg { display: none; }
+  #ccx-player .ccx-vol-wrap input[type="range"] { width: 38px; }
+}
+
+/* Keep lights/equalizer animating even if Windows animations are disabled (RDP) */

